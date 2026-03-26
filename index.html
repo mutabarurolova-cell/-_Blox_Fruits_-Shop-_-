@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blox Fruits - Sorted & Custom Shop</title>
+    <style>
+        :root {
+            --bg-color: #0c1218;
+            --default-card-bg: linear-gradient(180deg, #3d4a5d 0%, #1e2630 100%);
+            --accent-color: #57ff57; /* Yashil narxlar */
+            --yellow: #fbff00;
+            --kitsune-bg: linear-gradient(135deg, #001f3f 0%, #0074d9 50%, #7fdbff 100%); /* Ko'k va moviy */
+            --dragon-bg: linear-gradient(135deg, #006400 0%, #32cd32 50%, #ffff00 100%); /* Yashil va sariq */
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            color: white;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: #151d26;
+            padding: 15px;
+            border: 3px solid #000;
+            min-height: 100vh;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #1a242f;
+            padding: 10px;
+            border: 2px solid #333;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .search-area {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 12px;
+            background: #0a0f14;
+            border: 2px solid #3d4a5d;
+            color: var(--accent-color);
+            outline: none;
+            border-radius: 4px;
+        }
+
+        /* Galochka va Karta stili */
+        .check-container { display: flex; align-items: center; margin-right: 10px; }
+        .fruit-checkbox { width: 22px; height: 22px; cursor: pointer; accent-color: var(--accent-color); }
+
+        .card {
+            display: flex;
+            background: var(--default-card-bg);
+            border: 2px solid #000;
+            border-radius: 4px;
+            margin-bottom: 8px;
+            padding: 10px;
+            position: relative;
+            transition: 0.3s;
+            overflow: hidden; /* Gradient effektlari uchun */
+        }
+
+        /* Maxsus foni bor mevalar */
+        .card[data-name="Kitsune"] { background: var(--kitsune-bg); border-color: #7fdbff; box-shadow: 0 0 10px rgba(127, 219, 255, 0.5); }
+        .card[data-name="Dragon"] { background: var(--dragon-bg); border-color: #ffff00; box-shadow: 0 0 10px rgba(255, 255, 0, 0.5); }
+        .card[data-name="Dragon"] h2, .card[data-name="Dragon"] .skill-key { color: #ffff00; text-shadow: 1px 1px 2px #000; }
+
+        /* Belgilangan karta */
+        .card.checked { opacity: 0.5; filter: grayscale(0.8); }
+        .card.checked .price-text { text-decoration: line-through; color: #888; }
+
+        .permanent-tag {
+            position: absolute; top: -5px; left: -5px;
+            background: #ff4d4d; font-size: 9px;
+            padding: 2px 6px; font-weight: bold; border: 1px solid white;
+        }
+
+        .fruit-img-container {
+            width: 75px; height: 75px;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid #555;
+            display: flex; align-items: center; justify-content: center;
+            margin-right: 12px;
+        }
+        .fruit-img { width: 65px; height: 65px; object-fit: contain; }
+
+        .info { flex-grow: 1; }
+        .info h2 { margin: 0; font-size: 20px; text-transform: uppercase; text-shadow: 1px 1px #000; }
+        .price-text { color: var(--accent-color); font-weight: bold; font-size: 19px; margin-top: 5px; }
+
+        .skills {
+            display: flex; flex-direction: column;
+            font-size: 11px; color: #bbb;
+            border-left: 1px solid rgba(255,255,255,0.1);
+            padding-left: 10px; min-width: 65px;
+        }
+        .skill-key { color: var(--yellow); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1 style="font-size:16px;">SORTED SHOP (41/41)</h1>
+        <div id="counter" style="color:var(--yellow); font-weight:bold;">Belgilangan: 0</div>
+    </div>
+
+    <div class="search-area">
+        <input type="text" id="nameInput" class="input-field" placeholder="Meva nomi..." onkeyup="multiFilter()">
+        <input type="number" id="priceInput" class="input-field" placeholder="Maks. R$..." onkeyup="multiFilter()">
+    </div>
+
+    <div id="shopList"></div>
+</div>
+
+<script>
+    // Mevalar ro'yxati (arzondan qimmatga saralangan)
+    const fruits = [
+        { name: "Rocket", price: 50, z: "1", x: "20", c: "50", img: "3/30/Rocket" },
+        { name: "Spin", price: 75, z: "1", x: "25", c: "50", img: "d/d3/Spin" },
+        { name: "Chop", price: 100, z: "1", x: "20", c: "50", img: "6/6d/Chop" },
+        { name: "Spring", price: 180, z: "1", x: "10", c: "20", img: "2/21/Spring" },
+        { name: "Bomb", price: 220, z: "1", x: "10", c: "20", img: "3/3b/Bomb" },
+        { name: "Smoke", price: 250, z: "1", x: "10", c: "20", img: "3/3d/Smoke" },
+        { name: "Spike", price: 380, z: "1", x: "15", c: "30", img: "e/ef/Spike" },
+        { name: "Flame", price: 550, z: "1", x: "25", c: "50", v: "100", img: "1/1d/Flame" },
+        { name: "Falcon", price: 650, z: "1", x: "25", c: "50", img: "a/a3/Falcon" },
+        { name: "Ice", price: 750, z: "1", x: "25", c: "50", v: "100", img: "2/23/Ice" },
+        { name: "Sand", price: 850, z: "1", x: "30", c: "70", v: "100", img: "3/32/Sand" },
+        { name: "Dark", price: 950, z: "1", x: "30", c: "70", v: "100", img: "2/25/Dark" },
+        { name: "Diamond", price: 1000, z: "1", x: "30", c: "70", v: "100", img: "c/ca/Diamond" },
+        { name: "Light", price: 1100, z: "1", x: "40", c: "80", v: "110", img: "f/f4/Light" },
+        { name: "Rubber", price: 1200, z: "1", x: "40", c: "90", v: "130", img: "1/15/Rubber" },
+        { name: "Barrier", price: 1250, z: "1", x: "40", c: "90", v: "130", img: "c/c6/Barrier" },
+        { name: "Ghost", price: 1275, z: "1", x: "40", c: "90", v: "130", img: "1/18/Ghost" },
+        { name: "Magma", price: 1300, z: "1", x: "45", c: "95", v: "140", img: "5/5e/Magma" },
+        { name: "Quake", price: 1500, z: "1", x: "50", c: "100", v: "150", img: "4/41/Quake" },
+        { name: "Spider", price: 1500, z: "1", x: "50", c: "150", v: "250", img: "2/20/Spider" },
+        { name: "Buddha", price: 1650, z: "1", x: "100", c: "200", img: "7/7a/Buddha" },
+        { name: "Love", price: 1700, z: "1", x: "50", c: "150", v: "250", img: "1/10/Love" },
+        { name: "Sound", price: 1900, z: "1", x: "75", c: "150", v: "250", img: "6/61/Sound" },
+        { name: "Portal", price: 2000, z: "1", x: "50", c: "150", v: "200", img: "1/1a/Portal" },
+        { name: "Phoenix", price: 2000, z: "1", x: "90", c: "160", v: "250", img: "e/eb/Phoenix" },
+        { name: "Rumble", price: 2100, z: "1", x: "90", c: "160", v: "250", img: "a/a0/Rumble" },
+        { name: "Pain", price: 2200, z: "1", x: "100", c: "200", v: "300", img: "4/4e/Paw" },
+        { name: "Blizzard", price: 2250, z: "1", x: "80", c: "160", v: "250", img: "6/6e/Blizzard" },
+        { name: "Gravity", price: 2300, z: "1", x: "100", c: "200", v: "300", img: "2/2b/Gravity" },
+        { name: "Mammoth", price: 2350, z: "1", x: "100", c: "200", v: "300", img: "d/d8/Mammoth" },
+        { name: "Dough", price: 2400, z: "1", x: "100", c: "200", v: "300", img: "a/a2/Dough" },
+        { name: "Shadow", price: 2425, z: "1", x: "100", c: "200", v: "300", img: "a/a2/Shadow" },
+        { name: "Venom", price: 2450, z: "1", x: "100", c: "200", v: "300", img: "5/52/Venom" },
+        { name: "Spirit", price: 2550, z: "1", x: "100", c: "250", v: "350", img: "9/94/Spirit" },
+        { name: "T-Rex", price: 2700, z: "1", x: "100", c: "200", v: "300", img: "0/04/T-Rex" },
+        { name: "Leopard", price: 3000, z: "1", x: "100", c: "200", v: "300", img: "0/05/Leopard" },
+        { name: "Kitsune", price: 4000, z: "1", x: "100", c: "200", v: "300", img: "e/e0/Kitsune" },
+        { name: "Dragon", price: 5000, z: "1", x: "150", c: "250", v: "350", img: "1/13/Dragon" }
+    ];
+
+    function toggleCheck(checkbox) {
+        const card = checkbox.closest('.card');
+        if (checkbox.checked) {
+            card.classList.add('checked');
+        } else {
+            card.classList.remove('checked');
+        }
+        updateCounter();
+    }
+
+    function updateCounter() {
+        const checkedCount = document.querySelectorAll('.fruit-checkbox:checked').length;
+        document.getElementById('counter').innerText = `Belgilangan: ${checkedCount}`;
+    }
+
+    function renderFruits(data) {
+        const shopList = document.getElementById('shopList');
+        shopList.innerHTML = '';
+        data.forEach(f => {
+            shopList.innerHTML += `
+                <div class="card" data-name="${f.name}" data-price="${f.price}">
+                    <div class="check-container">
+                        <input type="checkbox" class="fruit-checkbox" onchange="toggleCheck(this)">
+                    </div>
+                    <div class="permanent-tag">PERMANENT</div>
+                    <div class="fruit-img-container">
+                        <img src="https://static.wikia.nocookie.net/blox-fruits/images/${f.img}_Fruit_Icon.png" class="fruit-img" alt="${f.name}">
+                    </div>
+                    <div class="info">
+                        <h2>${f.name}</h2>
+                        <div class="price-text">R$ ${f.price.toLocaleString()}</div>
+                    </div>
+                    <div class="skills">
+                        <div><span class="skill-key">Z</span> ${f.z}</div>
+                        <div><span class="skill-key">X</span> ${f.x}</div>
+                        ${f.c ? `<div><span class="skill-key">C</span> ${f.c}</div>` : ''}
+                        ${f.v ? `<div><span class="skill-key">V</span> ${f.v}</div>` : ''}
+                    </div>
+                </div>
+            `;
+        });
+    }
+
+    function multiFilter() {
+        const nameVal = document.getElementById('nameInput').value.toLowerCase();
+        const priceVal = document.getElementById('priceInput').value;
+        const filtered = fruits.filter(f => {
+            const matchName = f.name.toLowerCase().includes(nameVal);
+            const matchPrice = priceVal === "" || f.price <= parseInt(priceVal);
+            return matchName && matchPrice;
+        });
+        renderFruits(filtered);
+    }
+
+    renderFruits(fruits);
+</script>
+
+</body>
+</html>
